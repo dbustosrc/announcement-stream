@@ -1,0 +1,39 @@
+prepare:
+  name: Prepare announcement audio
+  description: Use a valid cached rendition or prepare native Piper audio while generating the complete-text cache in the background.
+  fields:
+    message:
+      description: Ready-to-speak text. Provide this or prompt.
+      selector:
+        text:
+          multiline: true
+    prompt:
+      description: Generation request for the selected Assist pipeline.
+      selector:
+        text:
+          multiline: true
+    fallback:
+      description: Text to use if generation fails before any audio is available.
+      selector:
+        text:
+    cache_key:
+      description: Optional logical content identity. Repetitions keep its original expiration.
+      selector:
+        text:
+    expires_at:
+      required: true
+      description: Content expiration, as an ISO timestamp within the next 24 hours.
+      selector:
+        text:
+    metadata:
+      description: Context included in the completed-content event.
+      selector:
+        object:
+status:
+  name: Get announcement status
+  description: Check whether generation completed successfully; playback completion is reported by the player.
+  fields:
+    job_id:
+      required: true
+      selector:
+        text:

@@ -1,0 +1,28 @@
+{
+  "title": "Announcement Stream",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Announcement Stream",
+        "description": "Select existing providers. The pipeline supplies the first progressive response; the cache provider renders the complete text once.",
+        "data": {
+          "pipeline_id": "Assist pipeline",
+          "cache_tts": "Complete-text cache provider",
+          "cache_voice": "Cache voice (optional)",
+          "cache_style": "Cache speaking style (optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Configure announcement providers",
+        "data": {
+          "pipeline_id": "Assist pipeline",
+          "cache_tts": "Complete-text cache provider",
+          "cache_voice": "Cache voice (optional)",
+          "cache_style": "Cache speaking style (optional)"
+        }
+      }
+    },
+    "abort": {"single_instance_allowed": "Only one instance is needed.", "reconfigure_successful": "Announcement providers updated."},
+    "error": {"invalid_provider": "Select an available Assist pipeline with TTS and an available cache provider."}
+  }
+}
