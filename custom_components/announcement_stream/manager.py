@@ -41,6 +41,11 @@ def plain(text):
     return re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", text)).strip()
 
 
+async def complete_text(message):
+    """One complete request, with a unique native stream cache identity."""
+    yield message
+
+
 @dataclass
 class Job:
     key: str
@@ -247,7 +252,9 @@ class AnnouncementManager:
         stream = tts.async_create_stream(self.hass, p.tts_engine, p.tts_language,
                                          {"voice": p.tts_voice} if p.tts_voice else None)
         stream.use_file_cache = False
-        stream.async_set_message(message)
+        # HA's text cache omits provider model config. This single-chunk input
+        # keeps our signature authoritative without clearing other TTS caches.
+        stream.async_set_message_stream(complete_text(message))
         return await self.drain(job, stream)
 
     async def pipeline(self, job, prompt, context):
@@ -288,7 +295,8 @@ class AnnouncementManager:
                        [("voice", "cache_voice"), ("style", "cache_style")] if config.get(field)}
             stream = tts.async_create_stream(self.hass, config["cache_tts"], options=options)
             stream.use_file_cache = False
-            stream.async_set_message(job.message)
+            # Non-streaming providers join this single full text into ONE request.
+            stream.async_set_message_stream(complete_text(job.message))
             async with asyncio.timeout(120):
                 chunks, size = [], 0
                 async for chunk in stream.async_stream_result():

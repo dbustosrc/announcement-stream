@@ -82,11 +82,16 @@ async def main():
             self.queue = None
             self.message = ''
         def async_set_message(self, message): self.message = message
+        def async_set_message_stream(self, messages): self.messages = messages
         def async_override_result(self, path): self.path = path
         async def async_stream_result(self):
             if self.queue:
                 while (chunk := await self.queue.get()) is not None: yield chunk
             else:
+                if hasattr(self,'messages'):
+                    parts=[part async for part in self.messages]
+                    assert len(parts)==1, 'Complete-text provider must get one full text'
+                    self.message=''.join(parts)
                 if self.engine == "tts.gemini":
                     gemini_calls.append(self.message)
                     if gemini_failure: raise RuntimeError('simulated provider failure')
@@ -211,6 +216,12 @@ async def main():
         assert b['engine'] == 'piper' and len(gemini_calls) == 2
         assert mod.plain('[Risas] Hola.') == 'Hola.'
         checks.append('failed Gemini keeps Piper; repetition does not retry quota')
+        changed_signature=reloaded.signature()
+        provider_data['model']='three'
+        assert reloaded.signature()!=changed_signature
+        changed=await reloaded.prepare(direct,Context());await reloaded.jobs[changed['job_id']].task
+        assert changed['job_id'] != a['job_id'] and len(gemini_calls)==3
+        checks.append('changed model creates a unique native full-text stream, without global cache clearing')
         failure = 'before'
         fallback = await reloaded.prepare(dict(data, cache_key='fallback', fallback='Bienvenido.'), Context())
         await reloaded.jobs[fallback['job_id']].task
