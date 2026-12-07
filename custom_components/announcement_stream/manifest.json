@@ -1,12 +1,14 @@
 {
   "domain": "announcement_stream",
   "name": "Announcement Stream",
-  "codeowners": [],
+  "categories": ["ai_voice.speech", "ai_voice.voice_assistants"],
+  "codeowners": ["@dbustosrc"],
   "config_flow": true,
   "dependencies": ["assist_pipeline", "http", "tts"],
-  "documentation": "https://contributors.home-assistant.io/core/internals/assist-pipelines/",
+  "documentation": "https://github.com/dbustosrc/announcement-stream",
   "integration_type": "service",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/dbustosrc/announcement-stream/issues",
   "requirements": [],
   "version": "0.1.2"
 }
