@@ -121,6 +121,8 @@ async def main():
             callback(types.SimpleNamespace(type=mod.assist_pipeline.PipelineEventType.RUN_START,
                 data={'tts_output': {'token': 'pipeline'}}))
             pipeline_started.set()
+            if failure == 'silent':
+                await gate.wait()
             if failure == 'before':
                 callback(types.SimpleNamespace(type=mod.assist_pipeline.PipelineEventType.ERROR,
                     data={'code': 'test'}))
@@ -225,6 +227,15 @@ async def main():
         await reloaded.close()
         assert all(t.done() for t in tasks)
         checks.append('unload cancels all owned pipeline and reader tasks')
+        cancelling = new_manager();await cancelling.load()
+        failure = 'silent';gate.clear();pipeline_started.clear()
+        # Cancel before a producer can deliver its first audio byte.
+        waiting = asyncio.create_task(cancelling.prepare(dict(data,cache_key='before-first-byte'), Context()))
+        await pipeline_started.wait()
+        await cancelling.close()
+        cancelled = await waiting
+        assert not cancelled['success'] and cancelled['error'] == 'cancelled'
+        checks.append('unload before first byte returns failure, never a success with no URL')
         try:
             await reloaded.prepare(dict(direct, prompt='both'), Context())
         except mod.ServiceValidationError: pass

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Return an explicit failure when a pending preparation is cancelled during unload.
+- Reject new preparation requests while the entry is unloading.
+
 ## 0.1.0
 
 - Prepare progressive speech through an existing Assist pipeline.

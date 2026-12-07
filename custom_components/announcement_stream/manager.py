@@ -115,6 +115,8 @@ class AnnouncementManager:
         return digest([config, pipeline.to_json(), providers])
 
     async def prepare(self, data, context):
+        if self.closed:
+            raise ServiceValidationError("Announcement Stream is unloading")
         now = dt_util.utcnow()
         expires = dt_util.as_utc(data["expires_at"])
         if not now < expires <= now + timedelta(days=1):
@@ -220,6 +222,8 @@ class AnnouncementManager:
             # Exactly one complete-text Gemini request for this valid content.
             await self.gemini(job)
         except asyncio.CancelledError:
+            job.error = "cancelled"
+            job.complete = True
             raise
         except Exception as err:
             job.error = type(err).__name__
@@ -354,6 +358,12 @@ class AnnouncementManager:
         self.closed = True
         if self.expiry_cancel:
             self.expiry_cancel()
+        for job in self.jobs.values():
+            if not job.complete:
+                job.error = "cancelled"
+                job.complete = True
+            if not job.ready.done():
+                job.ready.set_result(False)
         tasks = [j.task for j in self.jobs.values() if j.task and not j.task.done()]
         for task in tasks:
             task.cancel()
