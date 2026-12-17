@@ -1,4 +1,4 @@
-"""Configure existing Assist and TTS providers; no new credentials."""
+"""Choose an optional default pipeline; every call can select its provider."""
 
 from homeassistant import config_entries
 from homeassistant.components import assist_pipeline, tts
@@ -11,7 +11,7 @@ from .const import DOMAIN
 class AnnouncementStreamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """One coordinator using existing providers."""
 
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(self, user_input=None):
         if self._async_current_entries():
@@ -25,25 +25,24 @@ class AnnouncementStreamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             try:
-                pipeline = assist_pipeline.async_get_pipeline(self.hass, user_input["pipeline_id"])
-                if pipeline.tts_engine is None:
-                    raise ValueError("Pipeline requires TTS")
-                if tts.get_engine_instance(self.hass, user_input["cache_tts"]) is None:
-                    raise ValueError("Cache TTS is unavailable")
+                if user_input.get("pipeline_id"):
+                    pipeline = assist_pipeline.async_get_pipeline(self.hass, user_input["pipeline_id"])
+                    if not pipeline.tts_engine or tts.get_engine_instance(self.hass, pipeline.tts_engine) is None:
+                        raise ValueError("Pipeline requires an available TTS provider")
             except (ValueError, assist_pipeline.PipelineNotFound):
                 errors["base"] = "invalid_provider"
             else:
+                data = {"pipeline_id": user_input["pipeline_id"]} if user_input.get("pipeline_id") else {}
                 if entry is not None:
-                    return self.async_update_reload_and_abort(entry, data_updates=user_input)
-                return self.async_create_entry(title="Announcement Stream", data=user_input)
+                    return self.async_update_reload_and_abort(entry,
+                        data_updates={"pipeline_id": user_input.get("pipeline_id", "")})
+                return self.async_create_entry(title="Announcement Stream", data=data)
         pipelines = assist_pipeline.async_get_pipelines(self.hass)
         schema = vol.Schema({
-            vol.Required("pipeline_id"): selector.SelectSelector(selector.SelectSelectorConfig(
-                options=[{"value": p.id, "label": p.name} for p in pipelines],
+            vol.Optional("pipeline_id", default=""): selector.SelectSelector(selector.SelectSelectorConfig(
+                options=[{"value": "", "label": "Select on each action"}] +
+                    [{"value": p.id, "label": p.name} for p in pipelines],
             )),
-            vol.Required("cache_tts"): selector.EntitySelector(selector.EntitySelectorConfig(domain="tts")),
-            vol.Optional("cache_voice", default=""): str,
-            vol.Optional("cache_style", default=""): str,
         })
         if entry is not None:
             schema = self.add_suggested_values_to_schema(schema, entry.data)

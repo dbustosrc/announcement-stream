@@ -11,6 +11,6 @@ files = {
     for path in (root / "custom_components/announcement_stream").glob("*.py")
 }
 sys.stdin = io.StringIO(json.dumps({"files": files}))
-suite = root / "tests/verify_native.py"
+suite = root / "tests/verify_solid.py"
 exec(compile(suite.read_text(encoding="utf-8"), str(suite), "exec"),
      {"__name__": "__main__"})
